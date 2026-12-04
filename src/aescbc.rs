@@ -4,8 +4,8 @@ use crate::{
     Error, IntoResult as _, Res, SymKey, init,
     item::SECItemBorrowed,
     p11::{
-        self, AES_BLOCK_SIZE, CKA_DECRYPT, CKA_ENCRYPT, CKM_AES_CBC, PK11_Decrypt, PK11_Encrypt,
-        PK11Origin, Slot,
+        AES_BLOCK_SIZE, CKA_FLAGS_ONLY, CKF_DECRYPT, CKF_ENCRYPT, CKM_AES_CBC, PK11_Decrypt,
+        PK11_Encrypt, PK11_ImportSymKeyWithFlags, PK11Origin, PRBool, Slot,
     },
 };
 
@@ -25,12 +25,14 @@ impl Unpadded {
         let slot = Slot::internal()?;
         let key_item = SECItemBorrowed::wrap(key);
         let ptr = unsafe {
-            p11::PK11_ImportSymKey(
+            PK11_ImportSymKeyWithFlags(
                 *slot,
                 CKM_AES_CBC,
                 PK11Origin::PK11_OriginUnwrap,
-                CKA_ENCRYPT | CKA_DECRYPT,
+                CKA_FLAGS_ONLY,
                 key_item.as_ptr().cast_mut(), // const_cast!
+                CKF_ENCRYPT | CKF_DECRYPT,
+                PRBool::from(false),
                 null_mut(),
             )
         };
